@@ -75,7 +75,7 @@ prslice main..HEAD --repo /tmp/prslice-demo --web
 
 | Metric | Measured Result |
 | --- | --- |
-| **Single Binary Size** (CLI + 4 Tree-sitter grammars + embedded offline UI) | **5.09 MB** (stripped, thin LTO) |
+| **Single Binary Size** (CLI + 5 Tree-sitter grammars + embedded offline UI) | **6.42 MB** (stripped, thin LTO) |
 | **CLI Cold Start** (`prslice --version`, median of 5) | **3.51 ms** |
 | **50-File AST Core Engine** (mixed TS/Python/Go/pb.go, in-memory) | **25.39 ms** |
 | **50-File End-to-End Git PR** (`484 -> 4` behavioral lines, **-99.2% noise**, 2 high-risk traps + 1-hop callers) | **64.2 ms** median (`63.4 ms` min) |
@@ -194,6 +194,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ---
 
+## Contributing
+
+Contributions are welcome — especially new language grammars, risk rules, and adversarial golden trap fixtures. See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, the Zero False-Hiding rule, and our **Good First Issues** list.
+
+---
+
 ## License
 
-MIT
+[MIT](LICENSE)
