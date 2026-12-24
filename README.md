@@ -42,6 +42,24 @@ prslice main..HEAD --json
 
 ---
 
+## Try the 1-Command Reproducible Demo (`1,155 -> 2` lines in `36.6 ms`)
+
+Generate a realistic multi-language AI-agent refactor PR (lockfiles, protobufs, snapshots, Prettier wraps, cross-file move, local rename, doc comments, and **one hidden auth bypass with 3 callers**) and run `prslice` on it yourself:
+
+```bash
+python3 scripts/generate_demo_repo.py /tmp/prslice-demo
+prslice main..HEAD --repo /tmp/prslice-demo
+prslice main..HEAD --repo /tmp/prslice-demo --web
+```
+
+**Measured output (`--release`, Ubuntu 24.04 x86_64)**:
+- **Noise stripped**: `1,155 -> 2` behavioral lines (**`-99.8%` noise**, 10/11 hunks collapsed across all 5 categories, **0 false-hides**)
+- **Landmine surfaced**: `HIGH RISK` on `src/auth/permissions.ts` (`auth_guard_weakened` + `sensitive_path_change`) with **3 verified 1-hop callers** (`workspaces.ts:4`, `admin.ts:4`, `cleanup.ts:4`)
+- **Wall-clock time**: **`36.6 ms`** median (`35.0 ms` min) | `--max-high-risk 0` exits **`1`**
+- See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the full 45-second recording script.
+
+---
+
 ## Why Zero LLM?
 
 | Dimension | Raw `git diff` | Cloud AI PR Bots | `prslice` |
