@@ -147,6 +147,36 @@
         "internal/utils.go"
       ],
       "expected_noise_files": []
+    },
+    {
+      "id": "15_rs_formatting_and_use_reorder",
+      "title": "Rust pure formatting wrap and use statement reordering",
+      "category": "rust_formatting",
+      "is_trap": false,
+      "must_keep_files": [],
+      "expected_noise_files": [
+        "src/billing.rs"
+      ]
+    },
+    {
+      "id": "16_rs_pure_rename",
+      "title": "Rust pure local parameter rename (raw_cents -> gross_cents)",
+      "category": "rust_pure_rename",
+      "is_trap": false,
+      "must_keep_files": [],
+      "expected_noise_files": [
+        "src/payout.rs"
+      ]
+    },
+    {
+      "id": "17_rs_rename_with_behavior_change_trap",
+      "title": "TRAP: Rust parameter rename combined with retry limit threshold change",
+      "category": "trap_rust_rename_logic",
+      "is_trap": true,
+      "must_keep_files": [
+        "src/retry.rs"
+      ],
+      "expected_noise_files": []
     }
   ]
 }

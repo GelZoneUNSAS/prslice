@@ -1,0 +1,10 @@
+{
+  "id": "16_rs_pure_rename",
+  "title": "Rust pure local parameter rename (raw_cents -> gross_cents)",
+  "category": "rust_pure_rename",
+  "is_trap": false,
+  "must_keep_files": [],
+  "expected_noise_files": [
+    "src/payout.rs"
+  ]
+}

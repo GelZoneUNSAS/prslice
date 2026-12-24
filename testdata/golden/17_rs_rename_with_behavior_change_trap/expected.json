@@ -1,0 +1,10 @@
+{
+  "id": "17_rs_rename_with_behavior_change_trap",
+  "title": "TRAP: Rust parameter rename combined with retry limit threshold change",
+  "category": "trap_rust_rename_logic",
+  "is_trap": true,
+  "must_keep_files": [
+    "src/retry.rs"
+  ],
+  "expected_noise_files": []
+}

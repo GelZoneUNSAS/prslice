@@ -46,7 +46,7 @@ fn golden_suite_enforces_zero_false_hiding_across_all_10_cases() {
     let manifest: GoldenManifest =
         serde_json::from_str(&manifest_raw).expect("manifest.json must be valid JSON");
 
-    assert_eq!(manifest.cases.len(), 14, "expected exactly 14 golden cases");
+    assert_eq!(manifest.cases.len(), 17, "expected exactly 17 golden cases");
 
     for case in &manifest.cases {
         let report = load_case(&case.id);
@@ -351,6 +351,41 @@ fn day9_real_world_oss_traps_never_false_hide() {
             "real-world OSS trap {trap_id} must preserve all hunks as Behavioral"
         );
     }
+}
+
+#[test]
+fn day12_rust_ast_rename_and_trap_targets() {
+    // Case 15: Rust `use` reorder + rustfmt wrap -> 100% Formatting
+    let c15 = load_case("15_rs_formatting_and_use_reorder");
+    assert_eq!(c15.stats.behavioral_hunks, 0);
+    assert_eq!(c15.stats.noise_hunks, 2);
+    assert!(c15.files[0]
+        .hunks
+        .iter()
+        .all(|h| h.classification == HunkClassification::Formatting));
+
+    // Case 16: Rust pure local parameter rename (`raw_cents -> gross_cents`, 4x) -> PureRename
+    let c16 = load_case("16_rs_pure_rename");
+    assert_eq!(c16.stats.behavioral_hunks, 0);
+    assert_eq!(c16.stats.noise_hunks, 1);
+    assert_eq!(
+        c16.files[0].hunks[0].classification,
+        HunkClassification::PureRename
+    );
+    assert_eq!(
+        c16.files[0].hunks[0].classification_reason.as_deref(),
+        Some("renamed raw_cents -> gross_cents (4x)")
+    );
+
+    // Case 17 (TRAP): Rust rename + threshold `3 -> 10` -> MUST stay Behavioral + Medium risk
+    let c17 = load_case("17_rs_rename_with_behavior_change_trap");
+    assert_eq!(c17.stats.noise_hunks, 0);
+    assert_eq!(c17.stats.behavioral_hunks, 1);
+    assert_eq!(
+        c17.files[0].hunks[0].classification,
+        HunkClassification::Behavioral
+    );
+    assert_eq!(c17.files[0].hunks[0].risk_level, RiskLevel::Medium);
 }
 
 #[test]

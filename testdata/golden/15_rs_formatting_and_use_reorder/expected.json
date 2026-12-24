@@ -1,0 +1,10 @@
+{
+  "id": "15_rs_formatting_and_use_reorder",
+  "title": "Rust pure formatting wrap and use statement reordering",
+  "category": "rust_formatting",
+  "is_trap": false,
+  "must_keep_files": [],
+  "expected_noise_files": [
+    "src/billing.rs"
+  ]
+}

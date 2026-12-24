@@ -134,7 +134,7 @@ For every modified symbol in a behavioral hunk, `prslice` runs a fast 2-stage sc
 
 ## Supported Languages (MVP)
 
-- **Full Tree-sitter AST + Blast Radius**: TypeScript / TSX, JavaScript / JSX, Python, Go
+- **Full Tree-sitter AST + Blast Radius**: TypeScript / TSX, JavaScript / JSX, Python, Go, **Rust**
 - **All Other Languages**: Graceful fallback (generated/lockfile filtering + risk heuristics; never hides unverified code)
 
 ---

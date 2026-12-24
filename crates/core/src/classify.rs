@@ -210,6 +210,7 @@ pub(crate) fn tree_sitter_language_for(path: &str, lang: Language) -> Option<tre
         Language::JavaScript => Some(tree_sitter_javascript::LANGUAGE.into()),
         Language::Python => Some(tree_sitter_python::LANGUAGE.into()),
         Language::Go => Some(tree_sitter_go::LANGUAGE.into()),
+        Language::Rust => Some(tree_sitter_rust::LANGUAGE.into()),
         _ => None,
     }
 }
@@ -602,6 +603,7 @@ fn is_import_node(kind: &str, lang: Language) -> bool {
         Language::TypeScript | Language::JavaScript => kind == "import_statement",
         Language::Python => kind == "import_statement" || kind == "import_from_statement",
         Language::Go => kind == "import_spec",
+        Language::Rust => kind == "use_declaration",
         _ => false,
     }
 }

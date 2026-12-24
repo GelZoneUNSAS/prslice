@@ -212,6 +212,10 @@ fn declaration_name(node: Node, src: &str, lang: Language) -> Option<String> {
             kind,
             "function_declaration" | "method_declaration" | "type_spec"
         ),
+        Language::Rust => matches!(
+            kind,
+            "function_item" | "struct_item" | "enum_item" | "trait_item" | "type_item"
+        ),
         _ => false,
     };
     if !is_decl {
@@ -260,7 +264,11 @@ fn walk_dir(dir: &Path, out: &mut Vec<PathBuf>) {
             let lang = Language::from_path(name);
             if matches!(
                 lang,
-                Language::TypeScript | Language::JavaScript | Language::Python | Language::Go
+                Language::TypeScript
+                    | Language::JavaScript
+                    | Language::Python
+                    | Language::Go
+                    | Language::Rust
             ) {
                 if let Ok(meta) = entry.metadata() {
                     if meta.len() <= MAX_SCAN_FILE_BYTES {
@@ -352,6 +360,8 @@ fn collect_verified_references(
         || kind == "block_comment"
         || kind == "string"
         || kind == "string_fragment"
+        || kind == "string_literal"
+        || kind == "char_literal"
         || kind == "template_string"
         || kind == "interpreted_string_literal"
         || kind == "raw_string_literal"
@@ -400,6 +410,11 @@ fn is_declaration_name_node(node: Node) -> bool {
             | "method_declaration"
             | "type_spec"
             | "variable_declarator"
+            | "function_item"
+            | "struct_item"
+            | "enum_item"
+            | "trait_item"
+            | "type_item"
     ) {
         if let Some(name_child) = parent.child_by_field_name("name") {
             return name_child.id() == node.id();
@@ -413,7 +428,14 @@ fn is_import_binding(node: Node) -> bool {
     while let Some(p) = cur {
         if matches!(
             p.kind(),
-            "import_statement" | "import_from_statement" | "import_specifier" | "import_clause"
+            "import_statement"
+                | "import_from_statement"
+                | "import_specifier"
+                | "import_clause"
+                | "use_declaration"
+                | "use_list"
+                | "scoped_use_list"
+                | "use_as_clause"
         ) {
             return true;
         }

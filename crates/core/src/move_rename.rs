@@ -133,6 +133,14 @@ fn collect_locally_declared_idents(tokens: &[AstToken]) -> HashSet<&str> {
                 | "var_spec"
                 | "short_var_declaration"
                 | "expression_list"
+                // Rust
+                | "parameter"
+                | "let_declaration"
+                | "closure_parameters"
+                | "for_expression"
+                | "mut_pattern"
+                | "typed_pattern"
+                | "tuple_pattern"
         ) {
             declared.insert(tok.text.as_str());
         }

@@ -1,0 +1,11 @@
+diff --git a/src/retry.rs b/src/retry.rs
+index ff4c568..e603391 100644
+--- a/src/retry.rs
++++ b/src/retry.rs
+@@ -1,4 +1,4 @@
+-pub fn should_abort(attempt: u32, max_retries: u32) -> bool {
+-    let limit = max_retries.min(3);
++pub fn should_abort(attempt: u32, retry_limit: u32) -> bool {
++    let limit = retry_limit.min(10);
+     attempt >= limit
+ }

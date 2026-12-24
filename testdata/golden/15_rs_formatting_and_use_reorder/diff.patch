@@ -1,0 +1,22 @@
+diff --git a/src/billing.rs b/src/billing.rs
+index 1e610ad..95dbd8a 100644
+--- a/src/billing.rs
++++ b/src/billing.rs
+@@ -1,5 +1,5 @@
+-use std::path::PathBuf;
+ use std::collections::HashMap;
++use std::path::PathBuf;
+ 
+ pub fn helper_a() -> usize { 1 }
+ pub fn helper_b() -> usize { 2 }
+@@ -9,6 +9,9 @@ pub fn helper_e() -> usize { 5 }
+ pub fn helper_f() -> usize { 6 }
+ pub fn helper_g() -> usize { 7 }
+ 
+-pub fn build_summary(counts: &HashMap<String, usize>, out_path: &PathBuf) -> usize {
++pub fn build_summary(
++    counts: &HashMap<String, usize>,
++    out_path: &PathBuf,
++) -> usize {
+     counts.values().sum::<usize>() + out_path.as_os_str().len()
+ }
