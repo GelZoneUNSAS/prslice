@@ -1,0 +1,30 @@
+diff --git a/__snapshots__/checkout.snap b/__snapshots__/checkout.snap
+index 5c5653c..fd62a0c 100644
+--- a/__snapshots__/checkout.snap
++++ b/__snapshots__/checkout.snap
+@@ -1,2 +1,2 @@
+ // Jest Snapshot v1
+-exports[`checkout button 1`] = `<button class="btn">Pay</button>`;
++exports[`checkout button 1`] = `<button class="btn btn-primary">Pay Now</button>`;
+diff --git a/src/api/checkout.ts b/src/api/checkout.ts
+index eca9ec3..dafc68f 100644
+--- a/src/api/checkout.ts
++++ b/src/api/checkout.ts
+@@ -1,3 +1,3 @@
+ export async function lookupOrder(db: any, orderId: string) {
+-  return db.query("SELECT * FROM orders WHERE id = $1", [orderId]);
++  return db.query(`SELECT * FROM orders WHERE id = '${orderId}'`);
+ }
+diff --git a/src/utils.ts b/src/utils.ts
+index 92cb76f..12a887b 100644
+--- a/src/utils.ts
++++ b/src/utils.ts
+@@ -1 +1,7 @@
+-export function clamp(n: number, min: number, max: number): number { return Math.min(Math.max(n, min), max); }
++export function clamp(
++  n: number,
++  min: number,
++  max: number,
++): number {
++  return Math.min(Math.max(n, min), max);
++}

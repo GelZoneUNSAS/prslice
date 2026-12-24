@@ -1,0 +1,10 @@
+{
+  "id": "05_py_pure_rename",
+  "title": "Python pure local variable rename",
+  "category": "pure_rename",
+  "is_trap": false,
+  "must_keep_files": [],
+  "expected_noise_files": [
+    "app/billing.py"
+  ]
+}

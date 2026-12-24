@@ -1,0 +1,10 @@
+{
+  "id": "04_ts_cross_file_move_with_logic_change",
+  "title": "TRAP: Cross-file move with silent discount cap bug",
+  "category": "trap_move_logic",
+  "is_trap": true,
+  "must_keep_files": [
+    "src/pricing.ts"
+  ],
+  "expected_noise_files": []
+}

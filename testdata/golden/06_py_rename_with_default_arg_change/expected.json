@@ -1,0 +1,10 @@
+{
+  "id": "06_py_rename_with_default_arg_change",
+  "title": "TRAP: Parameter rename combined with default timeout change",
+  "category": "trap_rename_logic",
+  "is_trap": true,
+  "must_keep_files": [
+    "app/client.py"
+  ],
+  "expected_noise_files": []
+}

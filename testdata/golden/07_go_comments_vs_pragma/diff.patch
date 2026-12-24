@@ -1,0 +1,23 @@
+diff --git a/internal/cache/store.go b/internal/cache/store.go
+index 2bdd197..f5da718 100644
+--- a/internal/cache/store.go
++++ b/internal/cache/store.go
+@@ -1,6 +1,6 @@
+ package cache
+ 
+-// Store keeps key-value pairs.
++// Store keeps in-memory key-value pairs for fast local lookups.
+ type Store struct {
+ 	closeFn func() error
+ }
+@@ -14,8 +14,7 @@ func (s *Store) Size() int {
+ }
+ 
+ func (s *Store) Shutdown() error {
+-	if err := s.closeFn(); err != nil {
+-		return err
+-	}
++	//nolint:errcheck
++	_ = s.closeFn()
+ 	return nil
+ }

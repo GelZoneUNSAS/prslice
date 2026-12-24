@@ -1,0 +1,10 @@
+[package]
+name = "prslice-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Embedded offline web review UI server for prslice"
+
+[dependencies]
+prslice-core = { path = "../core" }
+serde_json.workspace = true

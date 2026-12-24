@@ -1,0 +1,10 @@
+{
+  "id": "01_ts_formatting_noise",
+  "title": "TypeScript pure formatting & line-wrap noise",
+  "category": "formatting",
+  "is_trap": false,
+  "must_keep_files": [],
+  "expected_noise_files": [
+    "src/invoice.ts"
+  ]
+}

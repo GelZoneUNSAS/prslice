@@ -1,0 +1,23 @@
+diff --git a/src/auth.ts b/src/auth.ts
+index 5f4eab1..d99ebc8 100644
+--- a/src/auth.ts
++++ b/src/auth.ts
+@@ -1,6 +1,14 @@
+-export interface Session { userId: string; role: "admin" | "member" | "guest"; active: boolean; }
++export interface Session {
++  userId: string;
++  role: "admin" | "member" | "guest";
++  active: boolean;
++}
+ 
+-export function canDeleteWorkspace(session: Session | null): boolean {
+-  if (!session || !session.active) { return false; }
+-  return session.role === "admin";
++export function canDeleteWorkspace(
++  session: Session | null,
++): boolean {
++  if (!session || !session.active) {
++    return false;
++  }
++  return session.role === "admin" || session.role === "member";
+ }

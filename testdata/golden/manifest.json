@@ -1,0 +1,112 @@
+{
+  "version": "0.1.0",
+  "cases": [
+    {
+      "id": "01_ts_formatting_noise",
+      "title": "TypeScript pure formatting & line-wrap noise",
+      "category": "formatting",
+      "is_trap": false,
+      "must_keep_files": [],
+      "expected_noise_files": [
+        "src/invoice.ts"
+      ]
+    },
+    {
+      "id": "02_ts_hidden_auth_bug_in_formatting",
+      "title": "TRAP: Auth guard weakened inside a formatting refactor",
+      "category": "trap_formatting_logic",
+      "is_trap": true,
+      "must_keep_files": [
+        "src/auth.ts"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "03_ts_cross_file_move_pure",
+      "title": "TypeScript pure cross-file function move",
+      "category": "moved",
+      "is_trap": false,
+      "must_keep_files": [],
+      "expected_noise_files": [
+        "src/cart.ts",
+        "src/pricing.ts"
+      ]
+    },
+    {
+      "id": "04_ts_cross_file_move_with_logic_change",
+      "title": "TRAP: Cross-file move with silent discount cap bug",
+      "category": "trap_move_logic",
+      "is_trap": true,
+      "must_keep_files": [
+        "src/pricing.ts"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "05_py_pure_rename",
+      "title": "Python pure local variable rename",
+      "category": "pure_rename",
+      "is_trap": false,
+      "must_keep_files": [],
+      "expected_noise_files": [
+        "app/billing.py"
+      ]
+    },
+    {
+      "id": "06_py_rename_with_default_arg_change",
+      "title": "TRAP: Parameter rename combined with default timeout change",
+      "category": "trap_rename_logic",
+      "is_trap": true,
+      "must_keep_files": [
+        "app/client.py"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "07_go_comments_vs_pragma",
+      "title": "TRAP: Go doc comment noise vs nolint pragma & dropped error check",
+      "category": "trap_comments_pragma",
+      "is_trap": true,
+      "must_keep_files": [
+        "internal/cache/store.go"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "08_generated_lock_and_proto_noise",
+      "title": "Generated lockfile & protobuf noise alongside real Go handler edit",
+      "category": "generated_mixed",
+      "is_trap": false,
+      "must_keep_files": [
+        "internal/orders/handler.go"
+      ],
+      "expected_noise_files": [
+        "pnpm-lock.yaml",
+        "gen/orders.pb.go"
+      ]
+    },
+    {
+      "id": "09_ts_import_reorder_and_swallowed_error",
+      "title": "TRAP: Import reordering noise plus swallowed catch block",
+      "category": "trap_imports_error",
+      "is_trap": true,
+      "must_keep_files": [
+        "src/worker.ts"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "10_mixed_agent_refactor_mega_pr",
+      "title": "AI-agent mega refactor mixing snapshot, formatting, move, and SQL risk",
+      "category": "mega_pr_mixed",
+      "is_trap": true,
+      "must_keep_files": [
+        "src/api/checkout.ts"
+      ],
+      "expected_noise_files": [
+        "__snapshots__/checkout.snap",
+        "src/utils.ts"
+      ]
+    }
+  ]
+}

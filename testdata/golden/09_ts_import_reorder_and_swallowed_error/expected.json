@@ -1,0 +1,10 @@
+{
+  "id": "09_ts_import_reorder_and_swallowed_error",
+  "title": "TRAP: Import reordering noise plus swallowed catch block",
+  "category": "trap_imports_error",
+  "is_trap": true,
+  "must_keep_files": [
+    "src/worker.ts"
+  ],
+  "expected_noise_files": []
+}

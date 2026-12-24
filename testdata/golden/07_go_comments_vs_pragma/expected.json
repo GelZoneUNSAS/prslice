@@ -1,0 +1,10 @@
+{
+  "id": "07_go_comments_vs_pragma",
+  "title": "TRAP: Go doc comment noise vs nolint pragma & dropped error check",
+  "category": "trap_comments_pragma",
+  "is_trap": true,
+  "must_keep_files": [
+    "internal/cache/store.go"
+  ],
+  "expected_noise_files": []
+}

@@ -1,0 +1,23 @@
+diff --git a/src/worker.ts b/src/worker.ts
+index da9374c..4e3b8a0 100644
+--- a/src/worker.ts
++++ b/src/worker.ts
+@@ -1,6 +1,6 @@
+-import { writeAudit } from "./audit";
+-import { chargeCard } from "./payments";
+ import { logger } from "./logger";
++import { chargeCard } from "./payments";
++import { writeAudit } from "./audit";
+ 
+ export function isRetryable(code: number): boolean {
+   return code === 429 || code >= 500;
+@@ -10,8 +10,6 @@ export async function processJob(jobId: string): Promise<void> {
+   try {
+     await chargeCard(jobId);
+     await writeAudit(jobId, "ok");
+-  } catch (err) {
+-    logger.error("charge failed", err);
+-    throw err;
++  } catch (_err) {
+   }
+ }

@@ -1,0 +1,19 @@
+[package]
+name = "prslice-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core git diff parsing, AST noise stripping, and blast-radius analysis engine for prslice"
+
+[dependencies]
+rayon.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tree-sitter.workspace = true
+tree-sitter-go.workspace = true
+tree-sitter-javascript.workspace = true
+tree-sitter-python.workspace = true
+tree-sitter-typescript.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -1,0 +1,16 @@
+[package]
+name = "prslice-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CLI entrypoint for prslice"
+
+[[bin]]
+name = "prslice"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+prslice-core = { path = "../core" }
+prslice-ui = { path = "../ui" }
+serde_json.workspace = true

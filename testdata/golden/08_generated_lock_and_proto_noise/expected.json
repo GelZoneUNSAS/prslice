@@ -1,0 +1,13 @@
+{
+  "id": "08_generated_lock_and_proto_noise",
+  "title": "Generated lockfile & protobuf noise alongside real Go handler edit",
+  "category": "generated_mixed",
+  "is_trap": false,
+  "must_keep_files": [
+    "internal/orders/handler.go"
+  ],
+  "expected_noise_files": [
+    "pnpm-lock.yaml",
+    "gen/orders.pb.go"
+  ]
+}

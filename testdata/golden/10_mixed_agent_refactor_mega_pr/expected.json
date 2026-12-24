@@ -1,0 +1,13 @@
+{
+  "id": "10_mixed_agent_refactor_mega_pr",
+  "title": "AI-agent mega refactor mixing snapshot, formatting, move, and SQL risk",
+  "category": "mega_pr_mixed",
+  "is_trap": true,
+  "must_keep_files": [
+    "src/api/checkout.ts"
+  ],
+  "expected_noise_files": [
+    "__snapshots__/checkout.snap",
+    "src/utils.ts"
+  ]
+}

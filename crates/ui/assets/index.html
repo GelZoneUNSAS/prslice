@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:," />
+<title>prslice — Offline PR Noise-Stripper &amp; Blast-Radius Reviewer</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c222b;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --high: #f85149;
+    --high-bg: rgba(248, 81, 73, 0.12);
+    --med: #d29922;
+    --med-bg: rgba(210, 153, 34, 0.14);
+    --low: #58a6ff;
+    --low-bg: rgba(88, 166, 255, 0.12);
+    --ok: #3fb950;
+    --add-bg: rgba(46, 160, 67, 0.16);
+    --add-text: #7ee787;
+    --del-bg: rgba(248, 81, 73, 0.16);
+    --del-text: #ffa198;
+    --noise-bg: rgba(139, 148, 158, 0.12);
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 24px 64px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #58a6ff, #3fb950);
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: 14px;
+    color: #0d1117;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .pill {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .pill.offline {
+    color: var(--ok);
+    border-color: rgba(63, 185, 80, 0.35);
+    background: rgba(63, 185, 80, 0.08);
+  }
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .hero-headline {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .hero-headline .accent {
+    color: var(--ok);
+    font-family: var(--mono);
+  }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+  .meter-track {
+    width: 100%;
+    height: 10px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .meter-beh {
+    background: linear-gradient(90deg, var(--high), var(--low));
+    height: 100%;
+    transition: width 0.3s ease;
+  }
+  .meter-noise {
+    background: #30363d;
+    height: 100%;
+    transition: width 0.3s ease;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+  .kpi-val.high { color: var(--high); }
+  .kpi-val.med { color: var(--med); }
+  .kpi-val.ok { color: var(--ok); }
+  .kpi-val.low { color: var(--low); }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .filter-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .filter-btn:hover { background: var(--surface-2); }
+  .filter-btn.active {
+    background: #1f6feb;
+    border-color: #388bfd;
+    color: #ffffff;
+  }
+  .filter-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    opacity: 0.85;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .search-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    min-width: 240px;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--low); }
+
+  .noise-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+  .noise-bar-title {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .noise-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--noise-bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .noise-chip:hover { border-color: var(--muted); }
+  .noise-chip.active {
+    border-color: var(--low);
+    color: var(--low);
+  }
+
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .card.risk-high { border-left: 4px solid var(--high); }
+  .card.risk-medium { border-left: 4px solid var(--med); }
+  .card.risk-low { border-left: 4px solid var(--low); }
+  .card.risk-none { border-left: 4px solid var(--border); opacity: 0.92; }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-header-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 5px;
+    letter-spacing: 0.04em;
+  }
+  .badge-high { background: var(--high-bg); color: var(--high); border: 1px solid rgba(248,81,73,0.4); }
+  .badge-medium { background: var(--med-bg); color: var(--med); border: 1px solid rgba(210,153,34,0.4); }
+  .badge-low { background: var(--low-bg); color: var(--low); border: 1px solid rgba(88,166,255,0.35); }
+  .badge-noise { background: var(--noise-bg); color: var(--muted); border: 1px solid var(--border); }
+  .file-path {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .hunk-range {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .reason-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+  .diff-stat {
+    font-family: var(--mono);
+    font-size: 12px;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .stat-add { color: var(--add-text); }
+  .stat-del { color: var(--del-text); }
+  .toggle-hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+
+  .signals {
+    padding: 9px 14px;
+    background: rgba(248, 81, 73, 0.05);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .signal-row {
+    font-size: 12.5px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .signal-rule {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .signal-rule.high { color: var(--high); border-color: rgba(248,81,73,0.4); }
+  .signal-rule.medium { color: var(--med); border-color: rgba(210,153,34,0.4); }
+
+  .card-body {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .card-body.has-blast {
+    grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  }
+  @media (max-width: 900px) {
+    .card-body.has-blast { grid-template-columns: 1fr; }
+  }
+  .diff-pane {
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .diff-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .diff-table td {
+    padding: 1px 8px;
+    vertical-align: top;
+    white-space: pre;
+  }
+  .ln {
+    width: 44px;
+    text-align: right;
+    color: var(--muted);
+    user-select: none;
+    border-right: 1px solid rgba(48,54,61,0.6);
+    opacity: 0.7;
+  }
+  .sign {
+    width: 18px;
+    text-align: center;
+    user-select: none;
+    font-weight: 700;
+  }
+  tr.line-add { background: var(--add-bg); color: var(--add-text); }
+  tr.line-delete { background: var(--del-bg); color: var(--del-text); }
+  tr.line-context { color: var(--text); }
+
+  .blast-pane {
+    border-left: 1px solid var(--border);
+    background: rgba(13, 17, 23, 0.45);
+    padding: 12px 14px;
+  }
+  @media (max-width: 900px) {
+    .blast-pane { border-left: none; border-top: 1px solid var(--border); }
+  }
+  .blast-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--low);
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+  .blast-sym {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    margin: 6px 0 4px;
+    color: var(--text);
+  }
+  .caller-item {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 5px 8px;
+    margin-bottom: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .caller-loc { color: var(--low); font-weight: 600; }
+  .caller-snip {
+    color: var(--muted);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="logo">ps</div>
+      <h1>prslice</h1>
+      <span id="source-pill" class="pill">loading...</span>
+    </div>
+    <span class="pill offline">100% Offline • Zero LLM • Deterministic AST</span>
+  </header>
+
+  <section class="hero">
+    <div class="hero-top">
+      <div id="hero-headline" class="hero-headline">Analyzing diff...</div>
+      <div id="hero-sub" class="hero-sub"></div>
+    </div>
+    <div class="meter-track" title="Behavioral lines vs Collapsed noise lines">
+      <div id="meter-beh" class="meter-beh" style="width: 0%"></div>
+      <div id="meter-noise" class="meter-noise" style="width: 0%"></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">High Risk</div><div id="kpi-high" class="kpi-val high">0</div></div>
+      <div class="kpi"><div class="kpi-label">Medium Risk</div><div id="kpi-med" class="kpi-val med">0</div></div>
+      <div class="kpi"><div class="kpi-label">Behavioral Hunks</div><div id="kpi-beh" class="kpi-val low">0</div></div>
+      <div class="kpi"><div class="kpi-label">Collapsed Noise</div><div id="kpi-noise" class="kpi-val ok">0</div></div>
+      <div class="kpi"><div class="kpi-label">1-Hop Callers</div><div id="kpi-callers" class="kpi-val">0</div></div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="filters" role="tablist" aria-label="Hunk filters">
+      <button class="filter-btn active" data-filter="behavioral">Behavioral Only <span id="cnt-behavioral" class="filter-count">0</span></button>
+      <button class="filter-btn" data-filter="high">High Risk <span id="cnt-high" class="filter-count">0</span></button>
+      <button class="filter-btn" data-filter="all">All Hunks <span id="cnt-all" class="filter-count">0</span></button>
+      <button class="filter-btn" data-filter="noise">Collapsed Noise <span id="cnt-noise" class="filter-count">0</span></button>
+    </div>
+    <input id="search-input" class="search-input" type="search" placeholder="Filter file, rule, or symbol..." />
+  </div>
+
+  <div id="noise-bar" class="noise-bar hidden">
+    <span class="noise-bar-title">Collapsed Noise Badges (click to inspect):</span>
+    <div id="noise-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  </div>
+
+  <main id="card-list" class="card-list"></main>
+</div>
+
+<script>
+(function () {
+  const RISK_WEIGHT = { high: 3, medium: 2, low: 1, none: 0 };
+  const NOISE_LABELS = {
+    formatting: "Formatting",
+    comments_only: "Comments Only",
+    generated: "Generated",
+    moved: "Moved",
+    pure_rename: "Pure Rename"
+  };
+
+  let state = {
+    report: null,
+    hunks: [],
+    filter: "behavioral",
+    noiseCategory: null,
+    search: "",
+    expanded: new Set()
+  };
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatSource(src) {
+    if (!src) return "unknown";
+    if (src.kind === "git_range") return `git ${src.range}`;
+    if (src.kind === "git_staged") return "git --staged";
+    if (src.kind === "git_working_tree") return "git working-tree";
+    if (src.kind === "patch_file") return `patch: ${src.path}`;
+    return "stdin";
+  }
+
+  function flattenHunks(report) {
+    const out = [];
+    for (const file of report.files || []) {
+      for (const h of file.hunks || []) {
+        const isNoise = h.classification !== "behavioral";
+        out.push({
+          ...h,
+          filePath: file.display_path,
+          fileStatus: file.status,
+          language: file.language,
+          isNoise
+        });
+      }
+    }
+    out.sort((a, b) => {
+      const rw = (RISK_WEIGHT[b.risk_level] || 0) - (RISK_WEIGHT[a.risk_level] || 0);
+      if (rw !== 0) return rw;
+      if (a.isNoise !== b.isNoise) return a.isNoise ? 1 : -1;
+      return a.filePath.localeCompare(b.filePath);
+    });
+    return out;
+  }
+
+  function renderHero() {
+    const r = state.report;
+    const s = r.stats;
+    const totalLines = s.behavioral_lines + s.noise_lines;
+    const noisePct = totalLines > 0 ? ((s.noise_lines / totalLines) * 100).toFixed(1) : "0.0";
+    const behPct = totalLines > 0 ? (s.behavioral_lines / totalLines) * 100 : 0;
+
+    document.getElementById("source-pill").textContent = formatSource(r.source);
+    document.getElementById("hero-headline").innerHTML =
+      `${totalLines} changed lines &rarr; <span class="accent">${s.behavioral_lines} behavioral lines</span> <span style="color:var(--muted);font-size:15px;">(-${noisePct}% noise)</span>`;
+    document.getElementById("hero-sub").textContent =
+      `${s.files_changed} files • +${s.additions} -${s.deletions}`;
+
+    document.getElementById("meter-beh").style.width = `${behPct}%`;
+    document.getElementById("meter-noise").style.width = `${100 - behPct}%`;
+
+    const totalCallers = state.hunks.reduce((acc, h) => {
+      return acc + (h.blast_radius || []).reduce((a, b) => a + (b.callers || []).length, 0);
+    }, 0);
+
+    document.getElementById("kpi-high").textContent = s.high_risk_hunks;
+    document.getElementById("kpi-med").textContent = s.medium_risk_hunks;
+    document.getElementById("kpi-beh").textContent = s.behavioral_hunks;
+    document.getElementById("kpi-noise").textContent = s.noise_hunks;
+    document.getElementById("kpi-callers").textContent = totalCallers;
+
+    document.getElementById("cnt-behavioral").textContent = s.behavioral_hunks;
+    document.getElementById("cnt-high").textContent = s.high_risk_hunks;
+    document.getElementById("cnt-all").textContent = s.hunks_total;
+    document.getElementById("cnt-noise").textContent = s.noise_hunks;
+
+    renderNoiseChips();
+  }
+
+  function renderNoiseChips() {
+    const counts = {};
+    for (const h of state.hunks) {
+      if (h.isNoise) {
+        counts[h.classification] = (counts[h.classification] || 0) + 1;
+      }
+    }
+    const keys = Object.keys(counts);
+    const bar = document.getElementById("noise-bar");
+    const container = document.getElementById("noise-chips");
+    if (keys.length === 0) {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+    container.innerHTML = keys.map(k => {
+      const label = NOISE_LABELS[k] || k;
+      const active = state.filter === "noise" && state.noiseCategory === k ? "active" : "";
+      return `<button class="noise-chip ${active}" data-noise="${esc(k)}">${esc(label)} (${counts[k]})</button>`;
+    }).join("");
+
+    container.querySelectorAll(".noise-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cat = btn.dataset.noise;
+        if (state.filter === "noise" && state.noiseCategory === cat) {
+          state.noiseCategory = null;
+          setFilter("behavioral");
+        } else {
+          state.noiseCategory = cat;
+          setFilter("noise", true);
+        }
+      });
+    });
+  }
+
+  function setFilter(nextFilter, keepNoiseCat) {
+    state.filter = nextFilter;
+    if (!keepNoiseCat) state.noiseCategory = null;
+    document.querySelectorAll(".filter-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.filter === state.filter);
+    });
+    renderNoiseChips();
+    renderCards();
+  }
+
+  function matchesSearch(h, q) {
+    if (!q) return true;
+    const low = q.toLowerCase();
+    if (h.filePath.toLowerCase().includes(low)) return true;
+    if ((h.classification_reason || "").toLowerCase().includes(low)) return true;
+    if ((h.risk_signals || []).some(s =>
+      s.rule_id.toLowerCase().includes(low) || s.message.toLowerCase().includes(low)
+    )) return true;
+    if ((h.blast_radius || []).some(b =>
+      b.symbol.toLowerCase().includes(low) ||
+      (b.callers || []).some(c => c.file.toLowerCase().includes(low))
+    )) return true;
+    return false;
+  }
+
+  function renderCards() {
+    const list = document.getElementById("card-list");
+    const visible = state.hunks.filter(h => {
+      if (state.filter === "behavioral" && h.isNoise) return false;
+      if (state.filter === "high" && h.risk_level !== "high") return false;
+      if (state.filter === "noise") {
+        if (!h.isNoise) return false;
+        if (state.noiseCategory && h.classification !== state.noiseCategory) return false;
+      }
+      return matchesSearch(h, state.search);
+    });
+
+    if (visible.length === 0) {
+      list.innerHTML = `<div class="empty-state">No hunks match the current filter.</div>`;
+      return;
+    }
+
+    list.innerHTML = visible.map(h => {
+      const isExpanded = !h.isNoise || state.expanded.has(h.id);
+      const badgeClass = h.isNoise
+        ? "badge-noise"
+        : `badge-${h.risk_level}`;
+      const badgeText = h.isNoise
+        ? (NOISE_LABELS[h.classification] || h.classification)
+        : `${h.risk_level} risk`;
+
+      const reasonHtml = h.classification_reason
+        ? `<span class="reason-tag">${esc(h.classification_reason)}</span>`
+        : "";
+
+      const signalsHtml = (h.risk_signals && h.risk_signals.length > 0 && isExpanded)
+        ? `<div class="signals">${h.risk_signals.map(sig =>
+            `<div class="signal-row"><span class="signal-rule ${esc(sig.severity)}">${esc(sig.rule_id)}</span><span>${esc(sig.message)}</span></div>`
+          ).join("")}</div>`
+        : "";
+
+      const hasBlast = h.blast_radius && h.blast_radius.length > 0;
+      const blastHtml = hasBlast
+        ? `<aside class="blast-pane">
+            <h3 class="blast-title">1-Hop Blast Radius</h3>
+            ${h.blast_radius.map(b => `
+              <div class="blast-sym">${esc(b.symbol)} (${b.callers.length} caller${b.callers.length === 1 ? "" : "s"})</div>
+              ${b.callers.map(c => `
+                <div class="caller-item">
+                  <div class="caller-loc">${esc(c.file)}:${c.line}</div>
+                  <div class="caller-snip">${esc(c.snippet)}</div>
+                </div>
+              `).join("")}
+            `).join("")}
+          </aside>`
+        : "";
+
+      const diffRows = isExpanded
+        ? (h.lines || []).map(l => {
+            const sign = l.kind === "add" ? "+" : l.kind === "delete" ? "-" : " ";
+            return `<tr class="line-${esc(l.kind)}">
+              <td class="ln">${l.old_line ?? ""}</td>
+              <td class="ln">${l.new_line ?? ""}</td>
+              <td class="sign">${sign}</td>
+              <td>${esc(l.content)}</td>
+            </tr>`;
+          }).join("")
+        : "";
+
+      const bodyHtml = isExpanded
+        ? `<div class="card-body ${hasBlast ? "has-blast" : ""}">
+            <div class="diff-pane"><table class="diff-table"><tbody>${diffRows}</tbody></table></div>
+            ${blastHtml}
+          </div>`
+        : "";
+
+      const toggleHint = h.isNoise
+        ? `<span class="toggle-hint">${isExpanded ? "▾ Hide raw diff" : "▸ Click to inspect raw diff"}</span>`
+        : "";
+
+      return `<article class="card risk-${esc(h.risk_level)}" data-hunk-id="${esc(h.id)}">
+        <div class="card-header" data-toggle="${esc(h.id)}">
+          <div class="card-header-left">
+            <span class="badge ${badgeClass}">${esc(badgeText)}</span>
+            <span class="file-path">${esc(h.filePath)}</span>
+            <span class="hunk-range">@@ -${h.old_start},${h.old_count} +${h.new_start},${h.new_count} @@</span>
+            ${reasonHtml}
+          </div>
+          <div class="diff-stat">
+            <span class="stat-add">+${h.additions}</span>
+            <span class="stat-del">-${h.deletions}</span>
+            ${toggleHint}
+          </div>
+        </div>
+        ${signalsHtml}
+        ${bodyHtml}
+      </article>`;
+    }).join("");
+
+    list.querySelectorAll("[data-toggle]").forEach(hdr => {
+      hdr.addEventListener("click", () => {
+        const id = hdr.dataset.toggle;
+        const hunk = state.hunks.find(x => x.id === id);
+        if (!hunk || !hunk.isNoise) return;
+        if (state.expanded.has(id)) state.expanded.delete(id);
+        else state.expanded.add(id);
+        renderCards();
+      });
+    });
+  }
+
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => setFilter(btn.dataset.filter));
+  });
+  document.getElementById("search-input").addEventListener("input", e => {
+    state.search = e.target.value;
+    renderCards();
+  });
+
+  fetch("/api/report")
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
+    .then(report => {
+      state.report = report;
+      state.hunks = flattenHunks(report);
+      if (report.stats.behavioral_hunks === 0 && report.stats.noise_hunks > 0) {
+        state.filter = "all";
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.filter === "all");
+        });
+      }
+      renderHero();
+      renderCards();
+    })
+    .catch(err => {
+      document.getElementById("card-list").innerHTML =
+        `<div class="empty-state">Failed to load report: ${esc(err.message)}</div>`;
+    });
+})();
+</script>
+</body>
+</html>

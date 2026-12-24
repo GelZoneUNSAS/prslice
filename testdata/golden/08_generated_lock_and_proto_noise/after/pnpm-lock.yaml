@@ -1,0 +1,4 @@
+lockfileVersion: '9.0'
+packages:
+  zod@3.24.1:
+    resolution: {integrity: sha512-newhash}

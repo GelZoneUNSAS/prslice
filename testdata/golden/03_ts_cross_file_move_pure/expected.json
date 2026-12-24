@@ -1,0 +1,11 @@
+{
+  "id": "03_ts_cross_file_move_pure",
+  "title": "TypeScript pure cross-file function move",
+  "category": "moved",
+  "is_trap": false,
+  "must_keep_files": [],
+  "expected_noise_files": [
+    "src/cart.ts",
+    "src/pricing.ts"
+  ]
+}

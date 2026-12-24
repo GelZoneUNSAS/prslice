@@ -1,0 +1,12 @@
+diff --git a/app/client.py b/app/client.py
+index 1503483..71a8dae 100644
+--- a/app/client.py
++++ b/app/client.py
+@@ -1,4 +1,4 @@
+-def fetch_orders(endpoint: str, timeout_sec: int = 30) -> dict:
+-    if timeout_sec <= 0:
++def fetch_orders(endpoint: str, request_timeout: int = 300) -> dict:
++    if request_timeout <= 0:
+         raise ValueError("timeout must be positive")
+-    return {"endpoint": endpoint, "timeout": timeout_sec}
++    return {"endpoint": endpoint, "timeout": request_timeout}

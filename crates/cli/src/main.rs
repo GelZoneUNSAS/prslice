@@ -1,0 +1,157 @@
+use clap::Parser;
+use prslice_core::git::{collect_git_diff, GitDiffTarget};
+use prslice_core::model::DiffSource;
+use prslice_core::{analyze_patch_file, analyze_patch_str, analyze_patch_with_dirs};
+use std::io::{self, Read};
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "prslice",
+    version,
+    about = "Offline, deterministic PR noise-stripper & blast-radius reviewer (zero LLM)"
+)]
+struct Cli {
+    /// Git revision range to diff (e.g. `main..HEAD`, `HEAD~3..HEAD`).
+    /// If omitted and neither `--staged` nor `--patch` is set, diffs the working tree.
+    #[arg(value_name = "RANGE")]
+    range: Option<String>,
+
+    /// Diff staged changes (`git diff --staged`).
+    #[arg(long, conflicts_with_all = ["range", "patch"])]
+    staged: bool,
+
+    /// Read a unified diff from a file path, or `-` to read from stdin.
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["range", "staged"])]
+    patch: Option<String>,
+
+    /// Optional `before` directory snapshot (used with `--patch` for full AST analysis).
+    #[arg(long, value_name = "DIR", requires = "patch")]
+    before_dir: Option<PathBuf>,
+
+    /// Optional `after` directory snapshot (used with `--patch` for full AST + blast-radius analysis).
+    #[arg(long, value_name = "DIR", requires = "patch")]
+    after_dir: Option<PathBuf>,
+
+    /// Path to the Git repository (defaults to current working directory).
+    #[arg(long, default_value = ".")]
+    repo: PathBuf,
+
+    /// Output structured JSON report.
+    #[arg(long, conflicts_with_all = ["web", "md"])]
+    json: bool,
+
+    /// Emit compact single-line JSON (implies `--json`).
+    #[arg(long, conflicts_with_all = ["web", "md"])]
+    compact: bool,
+
+    /// Output a GitHub-Flavored Markdown PR Review Brief (with Mermaid 1-hop blast-radius graph).
+    #[arg(long, conflicts_with_all = ["web", "json", "compact"])]
+    md: bool,
+
+    /// CI gate: exit with code 1 if high-risk hunks exceed N (e.g. `--max-high-risk 0`).
+    #[arg(long, value_name = "N")]
+    max_high_risk: Option<usize>,
+
+    /// Launch the embedded offline web review UI on a local HTTP server.
+    #[arg(long)]
+    web: bool,
+
+    /// Port for `--web` server (`0` selects a random available port).
+    #[arg(long, default_value_t = 0)]
+    port: u16,
+
+    /// Do not automatically open the system browser when `--web` starts.
+    #[arg(long)]
+    no_open: bool,
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+
+    let report = match run(&cli) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!("prslice error: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    if cli.web {
+        let server = match prslice_ui::server::start_server(&report, cli.port) {
+            Ok(s) => s,
+            Err(err) => {
+                eprintln!("prslice web server error: {err}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let url = server.url();
+        println!("prslice offline review UI running at {url}");
+        println!("Press Ctrl+C to stop.");
+        if !cli.no_open {
+            prslice_ui::server::open_in_browser(&url);
+        }
+        server.wait();
+        return ExitCode::SUCCESS;
+    }
+
+    if cli.md {
+        print!("{}", prslice_ui::markdown::format_markdown_brief(&report));
+    } else if cli.json || cli.compact {
+        let serialized = if cli.compact {
+            serde_json::to_string(&report)
+        } else {
+            serde_json::to_string_pretty(&report)
+        };
+        match serialized {
+            Ok(out) => println!("{out}"),
+            Err(err) => {
+                eprintln!("prslice serialization error: {err}");
+                return ExitCode::FAILURE;
+            }
+        }
+    } else {
+        print!("{}", prslice_ui::format_cli_summary(&report));
+    }
+
+    if let Some(limit) = cli.max_high_risk {
+        if report.stats.high_risk_hunks > limit {
+            eprintln!(
+                "prslice gate failed: found {} high-risk hunk(s), exceeding --max-high-risk {}",
+                report.stats.high_risk_hunks, limit
+            );
+            return ExitCode::FAILURE;
+        }
+    }
+
+    ExitCode::SUCCESS
+}
+
+fn run(cli: &Cli) -> Result<prslice_core::model::DiffReport, Box<dyn std::error::Error>> {
+    if let Some(patch_arg) = &cli.patch {
+        if patch_arg == "-" {
+            let mut buf = String::new();
+            io::stdin().read_to_string(&mut buf)?;
+            return Ok(analyze_patch_str(&buf, DiffSource::Stdin)?);
+        }
+        if let (Some(before), Some(after)) = (&cli.before_dir, &cli.after_dir) {
+            return Ok(analyze_patch_with_dirs(
+                &PathBuf::from(patch_arg),
+                before,
+                after,
+            )?);
+        }
+        return Ok(analyze_patch_file(&PathBuf::from(patch_arg))?);
+    }
+
+    let target = if cli.staged {
+        GitDiffTarget::Staged
+    } else if let Some(range) = &cli.range {
+        GitDiffTarget::Range(range.clone())
+    } else {
+        GitDiffTarget::WorkingTree
+    };
+
+    Ok(collect_git_diff(&cli.repo, target)?)
+}
