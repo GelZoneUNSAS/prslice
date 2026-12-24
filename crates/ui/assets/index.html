@@ -769,27 +769,33 @@
     renderCards();
   });
 
-  fetch("/api/report")
-    .then(res => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    })
-    .then(report => {
-      state.report = report;
-      state.hunks = flattenHunks(report);
-      if (report.stats.behavioral_hunks === 0 && report.stats.noise_hunks > 0) {
-        state.filter = "all";
-        document.querySelectorAll(".filter-btn").forEach(b => {
-          b.classList.toggle("active", b.dataset.filter === "all");
-        });
-      }
-      renderHero();
-      renderCards();
-    })
-    .catch(err => {
-      document.getElementById("card-list").innerHTML =
-        `<div class="empty-state">Failed to load report: ${esc(err.message)}</div>`;
-    });
+  function hydrate(report) {
+    state.report = report;
+    state.hunks = flattenHunks(report);
+    if (report.stats.behavioral_hunks === 0 && report.stats.noise_hunks > 0) {
+      state.filter = "all";
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.filter === "all");
+      });
+    }
+    renderHero();
+    renderCards();
+  }
+
+  if (window.__PRSLICE_REPORT__) {
+    hydrate(window.__PRSLICE_REPORT__);
+  } else {
+    fetch("/api/report")
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(hydrate)
+      .catch(err => {
+        document.getElementById("card-list").innerHTML =
+          `<div class="empty-state">Failed to load report: ${esc(err.message)}</div>`;
+      });
+  }
 })();
 </script>
 </body>

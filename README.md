@@ -27,6 +27,9 @@ prslice --staged
 # Open the embedded offline web review UI on a random local port
 prslice main..HEAD --web
 
+# Export a single self-contained offline HTML report (zero server, share with teammates)
+prslice main..HEAD --html review.html
+
 # Generate a GitHub PR Review Brief (with Mermaid 1-hop blast-radius graph)
 prslice main..HEAD --md
 

@@ -39,16 +39,26 @@ struct Cli {
     repo: PathBuf,
 
     /// Output structured JSON report.
-    #[arg(long, conflicts_with_all = ["web", "md"])]
+    #[arg(long, conflicts_with_all = ["web", "md", "html"])]
     json: bool,
 
     /// Emit compact single-line JSON (implies `--json`).
-    #[arg(long, conflicts_with_all = ["web", "md"])]
+    #[arg(long, conflicts_with_all = ["web", "md", "html"])]
     compact: bool,
 
     /// Output a GitHub-Flavored Markdown PR Review Brief (with Mermaid 1-hop blast-radius graph).
-    #[arg(long, conflicts_with_all = ["web", "json", "compact"])]
+    #[arg(long, conflicts_with_all = ["web", "json", "compact", "html"])]
     md: bool,
+
+    /// Export a single self-contained offline HTML report (writes to PATH, or stdout if omitted / `-`).
+    #[arg(
+        long,
+        value_name = "PATH",
+        num_args = 0..=1,
+        default_missing_value = "-",
+        conflicts_with_all = ["web", "json", "compact", "md"]
+    )]
+    html: Option<String>,
 
     /// CI gate: exit with code 1 if high-risk hunks exceed N (e.g. `--max-high-risk 0`).
     #[arg(long, value_name = "N")]
@@ -96,7 +106,26 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    if cli.md {
+    if let Some(html_target) = &cli.html {
+        let html = match prslice_ui::html::format_standalone_html(&report) {
+            Ok(h) => h,
+            Err(err) => {
+                eprintln!("prslice html export error: {err}");
+                return ExitCode::FAILURE;
+            }
+        };
+        if html_target == "-" {
+            print!("{html}");
+        } else if let Err(err) = std::fs::write(html_target, &html) {
+            eprintln!("prslice failed to write {html_target}: {err}");
+            return ExitCode::FAILURE;
+        } else {
+            eprintln!(
+                "prslice offline HTML report written to {html_target} ({} bytes)",
+                html.len()
+            );
+        }
+    } else if cli.md {
         print!("{}", prslice_ui::markdown::format_markdown_brief(&report));
     } else if cli.json || cli.compact {
         let serialized = if cli.compact {
