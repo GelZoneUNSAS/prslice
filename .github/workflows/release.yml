@@ -23,7 +23,7 @@ jobs:
             archive: tar.gz
             bin: prslice
           - target: x86_64-apple-darwin
-            os: macos-13
+            os: macos-14
             archive: tar.gz
             bin: prslice
           - target: x86_64-pc-windows-msvc

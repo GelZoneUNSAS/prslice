@@ -93,7 +93,7 @@ I built `prslice` (open-source, MIT, 100% offline, zero API keys):
 > Open-source (MIT). Link + 1-command demo in reply 👇
 
 **Reply**:
-> GitHub: <INSERT_REPO_URL>
+> GitHub: https://github.com/GelZoneUNSAS/prslice
 >
 > Try the exact 1,155-line demo locally in 10 seconds:
 > ```
@@ -124,5 +124,5 @@ I built `prslice` (open-source, MIT, 100% offline, zero API keys):
 - 200 檔真實 Git PR 端對端：`183.4 ms`
 - 內建一鍵示範腳本（1,155 行 → 2 行行為變更，`-99.8%` 雜訊，抓出藏在裡面的權限放寬與 3 個呼叫點）：`36.6 ms`
 
-專案位址：`<INSERT_REPO_URL>`
+專案位址：`https://github.com/GelZoneUNSAS/prslice`
 歡迎拿自己手邊最吵的分支跑一次 `prslice main..HEAD --web` 試試，如果遇到任何誤藏案例請直接開 Issue 告訴我！

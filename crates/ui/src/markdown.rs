@@ -158,7 +158,7 @@ pub fn format_markdown_brief(report: &DiffReport) -> String {
     }
 
     out.push_str(
-        "<sub>Sliced offline with zero LLM by <a href=\"https://github.com/prslice/prslice\">prslice</a></sub>\n",
+        "<sub>Sliced offline with zero LLM by <a href=\"https://github.com/GelZoneUNSAS/prslice\">prslice</a></sub>\n",
     );
     out
 }
