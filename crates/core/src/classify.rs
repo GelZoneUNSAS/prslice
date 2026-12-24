@@ -330,8 +330,10 @@ fn classify_hunk_ast(
         ));
     }
 
-    // 5. Pure Rename check (strict 1-to-1 identifier bijection with zero shadowing/logic change).
-    if let Some(reason) = crate::move_rename::detect_pure_rename(&old_norm, &new_norm) {
+    // 5. Pure Rename check (strict 1-to-1 local identifier bijection: >=2x, locally declared, no property/field/shorthand).
+    if let Some(reason) =
+        crate::move_rename::detect_pure_rename(&old_norm, &new_norm, &old_tokens, &new_tokens)
+    {
         return Some((HunkClassification::PureRename, reason));
     }
 

@@ -1,0 +1,10 @@
+{
+  "id": "12_ts_shorthand_object_key_trap",
+  "title": "TRAP (from vitejs/vite): Shorthand object property rename changes JSON/object key",
+  "category": "trap_shorthand_key",
+  "is_trap": true,
+  "must_keep_files": [
+    "src/importAnalysis.ts"
+  ],
+  "expected_noise_files": []
+}

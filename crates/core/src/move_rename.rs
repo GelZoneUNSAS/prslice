@@ -9,18 +9,27 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 /// Prevents trivial 1-line boilerplate (e.g. `return null;`) from being misclassified as a move.
 const MIN_MOVE_TOKENS: usize = 5;
 
-/// Detects a strict 1-to-1 identifier-only rename within a hunk's normalized AST token streams.
+use crate::classify::AstToken;
+
+/// Detects a strict 1-to-1 local variable/parameter rename within a hunk's normalized AST token streams.
 ///
 /// Safety invariants (Zero False-Hiding):
 /// 1. `old_norm` and `new_norm` must have identical length and identical AST token kinds at every index.
-/// 2. Every differing token must be an identifier kind (never literals, operators, or keywords).
+/// 2. Every differing token MUST be a plain `"identifier"` (NEVER `property_identifier`,
+///    `field_identifier`, `type_identifier`, or `shorthand_property_identifier`, which change
+///    external contracts, struct fields, or JS object keys).
 /// 3. Differing identifiers must form a strict 1-to-1 bijection (`old -> new` and `new -> old`).
-/// 4. No renamed-from identifier may still appear unchanged in `new_norm`, and no renamed-to
-///    identifier may already exist unchanged in `old_norm` (blocks partial renames and shadowing bugs
-///    such as `return a + b` -> `return a + a`).
+/// 4. Every renamed identifier MUST occur at least 2 times (`>= 2`) in the hunk (blocks 1-line
+///    argument/variable swaps like `importer -> importerString` or `Depends -> Dependency`).
+/// 5. Every renamed identifier MUST be locally declared inside the hunk itself (parameter, local
+///    variable declarator, Python assignment/parameter, Go short var decl/parameter).
+/// 6. No renamed-from identifier may still appear unchanged in `new_norm`, and no renamed-to
+///    identifier may already exist unchanged in `old_norm` (blocks shadowing bugs like `a + b -> a + a`).
 pub(crate) fn detect_pure_rename(
     old_norm: &[(&'static str, String)],
     new_norm: &[(&'static str, String)],
+    old_tokens: &[AstToken],
+    new_tokens: &[AstToken],
 ) -> Option<String> {
     if old_norm.len() != new_norm.len() || old_norm.is_empty() {
         return None;
@@ -36,13 +45,14 @@ pub(crate) fn detect_pure_rename(
             return None;
         }
         if old_text == new_text {
-            if is_identifier_kind(old_kind) {
+            if *old_kind == "identifier" {
                 unchanged_idents.insert(old_text.as_str());
             }
             continue;
         }
 
-        if !is_identifier_kind(old_kind) {
+        // Strict guard: only plain `identifier` nodes may be renamed (never properties/fields/types/shorthand).
+        if *old_kind != "identifier" {
             return None;
         }
 
@@ -69,8 +79,19 @@ pub(crate) fn detect_pure_rename(
         return None;
     }
 
-    // Shadowing & partial-rename guard: reject if any old_name or new_name also appears unchanged.
-    for &(old_name, new_name) in counts.keys() {
+    let old_declared = collect_locally_declared_idents(old_tokens);
+    let new_declared = collect_locally_declared_idents(new_tokens);
+
+    for (&(old_name, new_name), &count) in &counts {
+        // Require >= 2 occurrences (declaration + at least one usage in the same hunk).
+        if count < 2 {
+            return None;
+        }
+        // Require local declaration inside the hunk on both sides.
+        if !old_declared.contains(old_name) || !new_declared.contains(new_name) {
+            return None;
+        }
+        // Shadowing & partial-rename guard.
         if unchanged_idents.contains(old_name) || unchanged_idents.contains(new_name) {
             return None;
         }
@@ -84,16 +105,39 @@ pub(crate) fn detect_pure_rename(
     Some(format!("renamed {}", summary.join(", ")))
 }
 
-fn is_identifier_kind(kind: &str) -> bool {
-    matches!(
-        kind,
-        "identifier"
-            | "property_identifier"
-            | "shorthand_property_identifier"
-            | "shorthand_property_identifier_pattern"
-            | "type_identifier"
-            | "field_identifier"
-    )
+/// Collects plain `identifier` names that appear in a local declaration position
+/// (function parameters, local variable declarators, Python typed/default parameters or assignments,
+/// Go parameter/var/short-var declarations).
+fn collect_locally_declared_idents(tokens: &[AstToken]) -> HashSet<&str> {
+    let mut declared = HashSet::new();
+    for tok in tokens {
+        if tok.kind != "identifier" {
+            continue;
+        }
+        if matches!(
+            tok.parent_kind,
+            // TypeScript / JavaScript
+            "required_parameter"
+                | "optional_parameter"
+                | "formal_parameters"
+                | "variable_declarator"
+                | "catch_clause"
+                // Python
+                | "parameters"
+                | "typed_parameter"
+                | "default_parameter"
+                | "typed_default_parameter"
+                | "assignment"
+                // Go
+                | "parameter_declaration"
+                | "var_spec"
+                | "short_var_declaration"
+                | "expression_list"
+        ) {
+            declared.insert(tok.text.as_str());
+        }
+    }
+    declared
 }
 
 type MoveKey = (Language, Vec<(&'static str, String)>);

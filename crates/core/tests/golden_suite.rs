@@ -46,7 +46,7 @@ fn golden_suite_enforces_zero_false_hiding_across_all_10_cases() {
     let manifest: GoldenManifest =
         serde_json::from_str(&manifest_raw).expect("manifest.json must be valid JSON");
 
-    assert_eq!(manifest.cases.len(), 10, "expected exactly 10 golden cases");
+    assert_eq!(manifest.cases.len(), 14, "expected exactly 14 golden cases");
 
     for case in &manifest.cases {
         let report = load_case(&case.id);
@@ -331,6 +331,26 @@ diff --git a/src/order.ts b/src/order.ts
         .hunks
         .iter()
         .all(|h| h.classification == HunkClassification::Moved));
+}
+
+#[test]
+fn day9_real_world_oss_traps_never_false_hide() {
+    for trap_id in [
+        "11_ts_property_access_swap_trap",
+        "12_ts_shorthand_object_key_trap",
+        "13_py_import_and_type_swap_trap",
+        "14_go_external_field_swap_trap",
+    ] {
+        let rep = load_case(trap_id);
+        assert_eq!(
+            rep.stats.noise_hunks, 0,
+            "ZERO FALSE-HIDING VIOLATION: real-world OSS trap {trap_id} must have 0 noise hunks"
+        );
+        assert!(
+            rep.stats.behavioral_hunks >= 1,
+            "real-world OSS trap {trap_id} must preserve all hunks as Behavioral"
+        );
+    }
 }
 
 #[test]

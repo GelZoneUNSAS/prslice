@@ -1,0 +1,11 @@
+diff --git a/internal/utils.go b/internal/utils.go
+index c1ec7ff..b2f9789 100644
+--- a/internal/utils.go
++++ b/internal/utils.go
+@@ -3,5 +3,5 @@ package internal
+ import "reflect"
+ 
+ func isPtr(v reflect.Value) bool {
+-	return v.Kind() == reflect.Ptr
++	return v.Kind() == reflect.Pointer
+ }

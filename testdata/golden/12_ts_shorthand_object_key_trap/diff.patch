@@ -1,0 +1,13 @@
+diff --git a/src/importAnalysis.ts b/src/importAnalysis.ts
+index 745e577..03e1583 100644
+--- a/src/importAnalysis.ts
++++ b/src/importAnalysis.ts
+@@ -1,6 +1,6 @@
+-export function buildPayload(url: string, importer: string) {
++export function buildPayload(url: string, rawImporter: string) {
+   return {
+     url,
+-    importer,
++    rawImporter,
+   };
+ }

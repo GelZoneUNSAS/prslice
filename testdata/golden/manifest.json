@@ -107,6 +107,46 @@
         "__snapshots__/checkout.snap",
         "src/utils.ts"
       ]
+    },
+    {
+      "id": "11_ts_property_access_swap_trap",
+      "title": "TRAP (from vitejs/vite): Property access swap m.id -> m.rawId",
+      "category": "trap_property_swap",
+      "is_trap": true,
+      "must_keep_files": [
+        "src/moduleGraph.ts"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "12_ts_shorthand_object_key_trap",
+      "title": "TRAP (from vitejs/vite): Shorthand object property rename changes JSON/object key",
+      "category": "trap_shorthand_key",
+      "is_trap": true,
+      "must_keep_files": [
+        "src/importAnalysis.ts"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "13_py_import_and_type_swap_trap",
+      "title": "TRAP (from fastapi/fastapi): External import & type swap Depends -> Dependency",
+      "category": "trap_import_type_swap",
+      "is_trap": true,
+      "must_keep_files": [
+        "app/routing.py"
+      ],
+      "expected_noise_files": []
+    },
+    {
+      "id": "14_go_external_field_swap_trap",
+      "title": "TRAP (from gin-gonic/gin): External package field swap reflect.Ptr -> reflect.Pointer",
+      "category": "trap_external_field_swap",
+      "is_trap": true,
+      "must_keep_files": [
+        "internal/utils.go"
+      ],
+      "expected_noise_files": []
     }
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "id": "13_py_import_and_type_swap_trap",
+  "title": "TRAP (from fastapi/fastapi): External import & type swap Depends -> Dependency",
+  "category": "trap_import_type_swap",
+  "is_trap": true,
+  "must_keep_files": [
+    "app/routing.py"
+  ],
+  "expected_noise_files": []
+}

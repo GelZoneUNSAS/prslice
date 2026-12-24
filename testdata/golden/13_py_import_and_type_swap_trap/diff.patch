@@ -1,0 +1,11 @@
+diff --git a/app/routing.py b/app/routing.py
+index 8880add..577724f 100644
+--- a/app/routing.py
++++ b/app/routing.py
+@@ -1,4 +1,4 @@
+-from fastapi.params import Depends
++from fastapi.params import Dependency
+ 
+-def add_route(deps: list[Depends]) -> list[Depends]:
++def add_route(deps: list[Dependency]) -> list[Dependency]:
+     return deps

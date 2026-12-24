@@ -1,0 +1,11 @@
+diff --git a/src/moduleGraph.ts b/src/moduleGraph.ts
+index 8b16a7c..bea9337 100644
+--- a/src/moduleGraph.ts
++++ b/src/moduleGraph.ts
+@@ -1,5 +1,5 @@
+ export function isAssetMatch(m: { url: string; id: string; rawId: string; type: string }, url: string, file: string): boolean {
+-  if ((m.url === url || m.id === file) && m.type === 'asset') {
++  if ((m.url === url || m.rawId === file) && m.type === 'asset') {
+     return true;
+   }
+   return false;
