@@ -54,13 +54,13 @@ prslice main..HEAD --json
 
 | Metric | Measured Result |
 | --- | --- |
-| **Single Binary Size** (CLI + 4 Tree-sitter grammars + embedded offline UI) | **5.07 MB** (stripped, thin LTO) |
-| **CLI Cold Start** (`prslice --version`, median of 5) | **2.88 ms** |
+| **Single Binary Size** (CLI + 4 Tree-sitter grammars + embedded offline UI) | **5.09 MB** (stripped, thin LTO) |
+| **CLI Cold Start** (`prslice --version`, median of 5) | **3.51 ms** |
 | **50-File AST Core Engine** (mixed TS/Python/Go/pb.go, in-memory) | **25.39 ms** |
-| **50-File End-to-End Git PR** (`484 -> 4` behavioral lines, **-99.2% noise**, 2 high-risk traps + 1-hop callers) | **171.8 ms** median (`155.9 ms` min) |
-| **200-File End-to-End Git PR** (`1,978 -> 4` behavioral lines, **-99.8% noise**, 2 high-risk traps + 1-hop callers) | **543.1 ms** median (`523.6 ms` min) |
+| **50-File End-to-End Git PR** (`484 -> 4` behavioral lines, **-99.2% noise**, 2 high-risk traps + 1-hop callers) | **64.2 ms** median (`63.4 ms` min) |
+| **200-File End-to-End Git PR** (`1,978 -> 4` behavioral lines, **-99.8% noise**, 2 high-risk traps + 1-hop callers) | **183.4 ms** median (`174.1 ms` min) |
 
-> End-to-end timings include spawning `git diff` + parallel `git show` + Tree-sitter parsing + 10-rule risk scoring + 1-hop repo caller scan. Replacing per-file `git show` with a single `git cat-file --batch` stream is planned for `v0.2.0` to push 200-file end-to-end latency under 100 ms.
+> End-to-end timings include spawning `git diff` + a single `git cat-file --batch` stream + parallel Tree-sitter AST analysis + 10-rule risk scoring + 1-hop repo caller scan.
 
 ---
 

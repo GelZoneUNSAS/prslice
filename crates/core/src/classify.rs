@@ -75,9 +75,9 @@ fn classify_single_file(file: &mut FileDiff, contents: Option<&FileContents>) {
     }
 }
 
-/// Detects lockfiles, snapshots, and generated code files by path or header markers.
-fn detect_generated_file(file: &FileDiff, contents: Option<&FileContents>) -> Option<String> {
-    let path = &file.display_path;
+/// Fast path-only check for unambiguous lockfiles, snapshots, and generated suffixes.
+/// Used to avoid fetching unneeded git blobs before classification.
+pub(crate) fn is_generated_by_path(path: &str) -> Option<String> {
     let lower = path.to_ascii_lowercase();
     let file_name = Path::new(&lower)
         .file_name()
@@ -123,6 +123,15 @@ fn detect_generated_file(file: &FileDiff, contents: Option<&FileContents>) -> Op
         if lower.ends_with(suffix) {
             return Some(format!("generated file suffix: {suffix}"));
         }
+    }
+
+    None
+}
+
+/// Detects lockfiles, snapshots, and generated code files by path or header markers.
+fn detect_generated_file(file: &FileDiff, contents: Option<&FileContents>) -> Option<String> {
+    if let Some(reason) = is_generated_by_path(&file.display_path) {
+        return Some(reason);
     }
 
     // Check first 12 lines of new or old file content for standard generated headers.
@@ -189,25 +198,30 @@ pub(crate) fn tree_sitter_language_for(path: &str, lang: Language) -> Option<tre
 }
 
 pub(crate) fn parse_without_errors(src: &str, ts_lang: &tree_sitter::Language) -> Option<Tree> {
-    let mut parser = Parser::new();
-    parser.set_language(ts_lang).ok()?;
-    let tree = parser.parse(src, None)?;
-    if tree.root_node().has_error() {
-        return None;
+    thread_local! {
+        static PARSER: std::cell::RefCell<Parser> = std::cell::RefCell::new(Parser::new());
     }
-    Some(tree)
+    PARSER.with(|cell| {
+        let mut parser = cell.borrow_mut();
+        parser.set_language(ts_lang).ok()?;
+        let tree = parser.parse(src, None)?;
+        if tree.root_node().has_error() {
+            return None;
+        }
+        Some(tree)
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AstToken {
-    pub(crate) kind: String,
+    pub(crate) kind: &'static str,
     pub(crate) text: String,
     pub(crate) is_comment: bool,
     pub(crate) start_row: usize,
     pub(crate) end_row: usize,
     pub(crate) start_byte: usize,
     pub(crate) end_byte: usize,
-    pub(crate) parent_kind: String,
+    pub(crate) parent_kind: &'static str,
 }
 
 /// Classifies a single hunk using old/new Tree-sitter syntax trees.
@@ -275,12 +289,12 @@ fn classify_hunk_ast(
         let old_code: Vec<(&str, &str)> = old_tokens
             .iter()
             .filter(|t| !t.is_comment)
-            .map(|t| (t.kind.as_str(), t.text.as_str()))
+            .map(|t| (t.kind, t.text.as_str()))
             .collect();
         let new_code: Vec<(&str, &str)> = new_tokens
             .iter()
             .filter(|t| !t.is_comment)
-            .map(|t| (t.kind.as_str(), t.text.as_str()))
+            .map(|t| (t.kind, t.text.as_str()))
             .collect();
         if old_code == new_code {
             return Some((
@@ -401,9 +415,9 @@ fn collect_leaf_tokens_rec(node: Node, src: &str, span: (usize, usize), out: &mu
     if node.child_count() == 0 || is_comment {
         let text = node.utf8_text(src.as_bytes()).unwrap_or("").to_string();
         if !text.trim().is_empty() {
-            let parent_kind = node.parent().map(|p| p.kind()).unwrap_or("").to_string();
+            let parent_kind = node.parent().map(|p| p.kind()).unwrap_or("");
             out.push(AstToken {
-                kind: kind.to_string(),
+                kind,
                 text,
                 is_comment,
                 start_row,
@@ -426,7 +440,7 @@ fn collect_leaf_tokens_rec(node: Node, src: &str, span: (usize, usize), out: &mu
 /// - trailing commas before `)`, `]`, `}`
 /// - optional statement semicolons in JS/TS (never inside `for_statement`)
 /// - plain single vs double quote delimiters in JS/TS/Python strings (only when no escapes)
-pub(crate) fn normalize_code_tokens(tokens: &[AstToken], lang: Language) -> Vec<(String, String)> {
+pub(crate) fn normalize_code_tokens(tokens: &[AstToken], lang: Language) -> Vec<(&'static str, String)> {
     let code: Vec<&AstToken> = tokens.iter().filter(|t| !t.is_comment).collect();
     let mut normalized = Vec::with_capacity(code.len());
 
@@ -462,12 +476,12 @@ pub(crate) fn normalize_code_tokens(tokens: &[AstToken], lang: Language) -> Vec<
                     .map(|p| p.kind == "string_fragment" && p.text.contains('\\'))
                     .unwrap_or(false);
             if !has_escape {
-                normalized.push(("\"".to_string(), "\"".to_string()));
+                normalized.push(("\"", "\"".to_string()));
                 continue;
             }
         }
 
-        normalized.push((tok.kind.clone(), tok.text.clone()));
+        normalized.push((tok.kind, tok.text.clone()));
     }
 
     normalized
@@ -512,7 +526,7 @@ fn collect_touched_imports(
     src: &str,
     changed_rows: &HashSet<usize>,
     lang: Language,
-) -> Option<Vec<Vec<(String, String)>>> {
+) -> Option<Vec<Vec<(&'static str, String)>>> {
     let min_row = *changed_rows.iter().min()?;
     let max_row = *changed_rows.iter().max()?;
 

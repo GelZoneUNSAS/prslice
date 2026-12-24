@@ -19,8 +19,8 @@ const MIN_MOVE_TOKENS: usize = 5;
 ///    identifier may already exist unchanged in `old_norm` (blocks partial renames and shadowing bugs
 ///    such as `return a + b` -> `return a + a`).
 pub(crate) fn detect_pure_rename(
-    old_norm: &[(String, String)],
-    new_norm: &[(String, String)],
+    old_norm: &[(&'static str, String)],
+    new_norm: &[(&'static str, String)],
 ) -> Option<String> {
     if old_norm.len() != new_norm.len() || old_norm.is_empty() {
         return None;
@@ -96,7 +96,7 @@ fn is_identifier_kind(kind: &str) -> bool {
     )
 }
 
-type MoveKey = (Language, Vec<(String, String)>);
+type MoveKey = (Language, Vec<(&'static str, String)>);
 
 #[derive(Debug, Clone)]
 struct MoveCandidate {
