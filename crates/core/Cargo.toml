@@ -9,6 +9,7 @@ description = "Core git diff parsing, AST noise stripping, and blast-radius anal
 rayon.workspace = true
 serde.workspace = true
 thiserror.workspace = true
+toml.workspace = true
 tree-sitter.workspace = true
 tree-sitter-go.workspace = true
 tree-sitter-javascript.workspace = true

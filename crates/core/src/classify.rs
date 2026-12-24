@@ -1,3 +1,4 @@
+use crate::config::PrsliceConfig;
 use crate::model::{FileDiff, Hunk, HunkClassification, Language, LineKind};
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
@@ -11,28 +12,44 @@ pub struct FileContents {
     pub new: Option<String>,
 }
 
-/// Runs all deterministic noise classifiers across `files`:
-/// 1. Per-file parallel pass (Generated, CommentsOnly, Formatting, Import Reorder, PureRename)
+/// Runs all deterministic noise classifiers across `files` with default configuration.
+pub fn classify_files(files: &mut [FileDiff], contents: &HashMap<String, FileContents>) {
+    classify_files_with_config(files, contents, &PrsliceConfig::default());
+}
+
+/// Runs all deterministic noise classifiers across `files` using `config`:
+/// 1. Per-file parallel pass (Custom `.prslice.toml` paths, Generated, CommentsOnly, Formatting, Import Reorder, PureRename)
 /// 2. Cross-file / same-file 1-to-1 Move Detection across remaining Behavioral hunks
 ///
 /// Safety invariant (Zero False-Hiding):
 /// Any hunk that cannot be proven 100% pure noise remains `HunkClassification::Behavioral`.
-pub fn classify_files(files: &mut [FileDiff], contents: &HashMap<String, FileContents>) {
+pub fn classify_files_with_config(
+    files: &mut [FileDiff],
+    contents: &HashMap<String, FileContents>,
+    config: &PrsliceConfig,
+) {
     files.par_iter_mut().for_each(|file| {
         let file_content = contents.get(&file.display_path);
-        classify_single_file(file, file_content);
+        classify_single_file(file, file_content, config);
     });
 
     crate::move_rename::detect_moved_hunks(files, contents);
 }
 
-fn classify_single_file(file: &mut FileDiff, contents: Option<&FileContents>) {
+fn classify_single_file(
+    file: &mut FileDiff,
+    contents: Option<&FileContents>,
+    config: &PrsliceConfig,
+) {
     if file.is_binary || file.hunks.is_empty() {
         return;
     }
 
-    // 1. Generated / Lock / Snapshot file detection (works with or without full file contents).
-    if let Some(reason) = detect_generated_file(file, contents) {
+    // 1. Custom `.prslice.toml` generated/ignore paths + built-in Generated / Lock / Snapshot detection.
+    if let Some(reason) = config
+        .match_custom_noise_path(&file.display_path)
+        .or_else(|| detect_generated_file(file, contents))
+    {
         for hunk in &mut file.hunks {
             hunk.classification = HunkClassification::Generated;
             hunk.classification_reason = Some(reason.clone());

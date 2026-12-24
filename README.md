@@ -139,6 +139,25 @@ For every modified symbol in a behavioral hunk, `prslice` runs a fast 2-stage sc
 
 ---
 
+## Configuration (`.prslice.toml`, Optional)
+
+`prslice` works zero-config out of the box. If you place a `.prslice.toml` in your repository root (or pass `--config <PATH>`), teams can customize noise paths and risk rules. Unknown keys or invalid rule IDs always fail loudly with a clear error message.
+
+```toml
+[noise]
+generated_paths = ["**/openapi/*.ts", "src/gen/**"]
+ignore_paths = ["docs/auto/**"]
+
+[risk]
+disable_rules = ["timeout_or_limit_changed"]
+extra_sensitive_paths = ["src/ledger", "contracts/"]
+
+[risk.severity_overrides]
+unsafe_escape_hatch = "high"
+```
+
+---
+
 ## Offline Review UI
 
 Running `prslice --web` starts a zero-dependency local HTTP server bound to `127.0.0.1:<random-port>` with the entire UI embedded inside the single binary (no CDN, no external fonts, no telemetry). Every collapsed noise badge can be clicked to inspect the raw diff.

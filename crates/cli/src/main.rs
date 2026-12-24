@@ -1,7 +1,11 @@
 use clap::Parser;
-use prslice_core::git::{collect_git_diff, GitDiffTarget};
+use prslice_core::config::PrsliceConfig;
+use prslice_core::git::{collect_git_diff_with_config, GitDiffTarget};
 use prslice_core::model::DiffSource;
-use prslice_core::{analyze_patch_file, analyze_patch_str, analyze_patch_with_dirs};
+use prslice_core::{
+    analyze_patch_file_with_config, analyze_patch_str_with_config,
+    analyze_patch_with_dirs_and_config,
+};
 use std::io::{self, Read};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -37,6 +41,10 @@ struct Cli {
     /// Path to the Git repository (defaults to current working directory).
     #[arg(long, default_value = ".")]
     repo: PathBuf,
+
+    /// Optional path to a `.prslice.toml` config file (defaults to `<repo_root>/.prslice.toml` if present).
+    #[arg(long, value_name = "PATH")]
+    config: Option<PathBuf>,
 
     /// Output structured JSON report.
     #[arg(long, conflicts_with_all = ["web", "md", "html"])]
@@ -159,19 +167,24 @@ fn main() -> ExitCode {
 
 fn run(cli: &Cli) -> Result<prslice_core::model::DiffReport, Box<dyn std::error::Error>> {
     if let Some(patch_arg) = &cli.patch {
+        let config = match &cli.config {
+            Some(path) => PrsliceConfig::load_from_file(path)?,
+            None => PrsliceConfig::default(),
+        };
         if patch_arg == "-" {
             let mut buf = String::new();
             io::stdin().read_to_string(&mut buf)?;
-            return Ok(analyze_patch_str(&buf, DiffSource::Stdin)?);
+            return Ok(analyze_patch_str_with_config(&buf, DiffSource::Stdin, &config)?);
         }
         if let (Some(before), Some(after)) = (&cli.before_dir, &cli.after_dir) {
-            return Ok(analyze_patch_with_dirs(
+            return Ok(analyze_patch_with_dirs_and_config(
                 &PathBuf::from(patch_arg),
                 before,
                 after,
+                &config,
             )?);
         }
-        return Ok(analyze_patch_file(&PathBuf::from(patch_arg))?);
+        return Ok(analyze_patch_file_with_config(&PathBuf::from(patch_arg), &config)?);
     }
 
     let target = if cli.staged {
@@ -182,5 +195,9 @@ fn run(cli: &Cli) -> Result<prslice_core::model::DiffReport, Box<dyn std::error:
         GitDiffTarget::WorkingTree
     };
 
-    Ok(collect_git_diff(&cli.repo, target)?)
+    Ok(collect_git_diff_with_config(
+        &cli.repo,
+        target,
+        cli.config.as_deref(),
+    )?)
 }

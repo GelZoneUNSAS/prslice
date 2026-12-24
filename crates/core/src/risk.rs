@@ -1,13 +1,20 @@
+use crate::config::PrsliceConfig;
 use crate::model::{FileDiff, Hunk, HunkClassification, LineKind, RiskLevel, RiskSignal};
 use rayon::prelude::*;
 
-/// Evaluates all 10 deterministic risk rules across `files` in parallel.
-///
-/// Noise hunks receive `RiskLevel::None`; behavioral hunks default to `RiskLevel::Low`
-/// and are upgraded to `Medium` or `High` with explainable `RiskSignal` entries.
+/// Evaluates all 10 deterministic risk rules across `files` with default configuration.
 pub fn score_risks(files: &mut [FileDiff]) {
+    score_risks_with_config(files, &PrsliceConfig::default());
+}
+
+/// Evaluates deterministic risk rules across `files` in parallel, honoring `.prslice.toml`
+/// (`disable_rules`, `extra_sensitive_paths`, and `severity_overrides`).
+pub fn score_risks_with_config(files: &mut [FileDiff], config: &PrsliceConfig) {
     files.par_iter_mut().for_each(|file| {
-        let sensitive_path = detect_sensitive_path(&file.display_path);
+        let sensitive_path = detect_sensitive_path(&file.display_path)
+            .map(|s| s.to_string())
+            .or_else(|| config.match_extra_sensitive_path(&file.display_path));
+
         for hunk in &mut file.hunks {
             if hunk.classification != HunkClassification::Behavioral {
                 hunk.risk_level = RiskLevel::None;
@@ -15,7 +22,15 @@ pub fn score_risks(files: &mut [FileDiff]) {
                 continue;
             }
 
-            let mut signals = evaluate_hunk_rules(&file.display_path, hunk, sensitive_path);
+            let mut signals =
+                evaluate_hunk_rules(&file.display_path, hunk, sensitive_path.as_deref());
+
+            // Apply `.prslice.toml` disable_rules and severity_overrides.
+            signals.retain(|s| !config.is_rule_disabled(&s.rule_id));
+            for sig in &mut signals {
+                sig.severity = config.override_severity(&sig.rule_id, sig.severity);
+            }
+
             // Deduplicate by rule_id while preserving order.
             let mut seen = std::collections::HashSet::new();
             signals.retain(|s| seen.insert(s.rule_id.clone()));
@@ -35,7 +50,7 @@ pub fn score_risks(files: &mut [FileDiff]) {
 fn evaluate_hunk_rules(
     path: &str,
     hunk: &Hunk,
-    sensitive_path: Option<&'static str>,
+    sensitive_path: Option<&str>,
 ) -> Vec<RiskSignal> {
     let mut signals = Vec::new();
 
