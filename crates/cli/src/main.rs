@@ -1,7 +1,7 @@
 use clap::Parser;
 use prslice_core::config::PrsliceConfig;
 use prslice_core::git::{collect_git_diff_with_config, GitDiffTarget};
-use prslice_core::model::DiffSource;
+use prslice_core::model::{DiffReport, DiffSource, RiskLevel};
 use prslice_core::{
     analyze_patch_file_with_config, analyze_patch_str_with_config,
     analyze_patch_with_dirs_and_config,
@@ -68,6 +68,15 @@ struct Cli {
     )]
     html: Option<String>,
 
+    /// Show only hunks at or above this risk level in terminal or Markdown output.
+    #[arg(
+        long,
+        value_name = "low|medium|high",
+        value_parser = parse_min_risk,
+        conflicts_with_all = ["web", "json", "compact", "html"]
+    )]
+    min_risk: Option<RiskLevel>,
+
     /// CI gate: exit with code 1 if high-risk hunks exceed N (e.g. `--max-high-risk 0`).
     #[arg(long, value_name = "N")]
     max_high_risk: Option<usize>,
@@ -85,6 +94,27 @@ struct Cli {
     no_open: bool,
 }
 
+fn parse_min_risk(value: &str) -> Result<RiskLevel, String> {
+    match value {
+        "low" => Ok(RiskLevel::Low),
+        "medium" => Ok(RiskLevel::Medium),
+        "high" => Ok(RiskLevel::High),
+        _ => Err("expected low, medium, or high".into()),
+    }
+}
+
+// This is a presentation filter. Leave the full report intact for the CI gate.
+fn risk_view(report: &DiffReport, minimum: RiskLevel) -> DiffReport {
+    let mut files = report.files.clone();
+    files.retain_mut(|file| {
+        file.hunks.retain(|hunk| hunk.risk_level >= minimum);
+        file.additions = file.hunks.iter().map(|hunk| hunk.additions).sum();
+        file.deletions = file.hunks.iter().map(|hunk| hunk.deletions).sum();
+        !file.hunks.is_empty()
+    });
+    DiffReport::from_files(report.source.clone(), files)
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
@@ -95,6 +125,16 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
+    let filtered = cli.min_risk.map(|level| {
+        let view = risk_view(&report, level);
+        println!(
+            "Showing {} of {} hunks (minimum risk: {level:?}).\n",
+            view.stats.hunks_total, report.stats.hunks_total
+        );
+        view
+    });
+    let display = filtered.as_ref().unwrap_or(&report);
 
     if cli.web {
         let server = match prslice_ui::server::start_server(&report, cli.port) {
@@ -134,7 +174,7 @@ fn main() -> ExitCode {
             );
         }
     } else if cli.md {
-        print!("{}", prslice_ui::markdown::format_markdown_brief(&report));
+        print!("{}", prslice_ui::markdown::format_markdown_brief(display));
     } else if cli.json || cli.compact {
         let serialized = if cli.compact {
             serde_json::to_string(&report)
@@ -149,7 +189,7 @@ fn main() -> ExitCode {
             }
         }
     } else {
-        print!("{}", prslice_ui::format_cli_summary(&report));
+        print!("{}", prslice_ui::format_cli_summary(display));
     }
 
     if let Some(limit) = cli.max_high_risk {
@@ -165,7 +205,7 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn run(cli: &Cli) -> Result<prslice_core::model::DiffReport, Box<dyn std::error::Error>> {
+fn run(cli: &Cli) -> Result<DiffReport, Box<dyn std::error::Error>> {
     if let Some(patch_arg) = &cli.patch {
         let config = match &cli.config {
             Some(path) => PrsliceConfig::load_from_file(path)?,
@@ -174,7 +214,11 @@ fn run(cli: &Cli) -> Result<prslice_core::model::DiffReport, Box<dyn std::error:
         if patch_arg == "-" {
             let mut buf = String::new();
             io::stdin().read_to_string(&mut buf)?;
-            return Ok(analyze_patch_str_with_config(&buf, DiffSource::Stdin, &config)?);
+            return Ok(analyze_patch_str_with_config(
+                &buf,
+                DiffSource::Stdin,
+                &config,
+            )?);
         }
         if let (Some(before), Some(after)) = (&cli.before_dir, &cli.after_dir) {
             return Ok(analyze_patch_with_dirs_and_config(
@@ -184,7 +228,10 @@ fn run(cli: &Cli) -> Result<prslice_core::model::DiffReport, Box<dyn std::error:
                 &config,
             )?);
         }
-        return Ok(analyze_patch_file_with_config(&PathBuf::from(patch_arg), &config)?);
+        return Ok(analyze_patch_file_with_config(
+            &PathBuf::from(patch_arg),
+            &config,
+        )?);
     }
 
     let target = if cli.staged {
@@ -200,4 +247,18 @@ fn run(cli: &Cli) -> Result<prslice_core::model::DiffReport, Box<dyn std::error:
         target,
         cli.config.as_deref(),
     )?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_invalid_levels_and_non_text_modes() {
+        assert!(Cli::try_parse_from(["prslice", "--min-risk", "none"]).is_err());
+        for mode in ["--web", "--html", "--json", "--compact"] {
+            let err = Cli::try_parse_from(["prslice", "--min-risk", "high", mode]).unwrap_err();
+            assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
+        }
+    }
 }
