@@ -33,12 +33,22 @@ prslice main..HEAD --html review.html
 # Generate a GitHub PR Review Brief (with Mermaid 1-hop blast-radius graph)
 prslice main..HEAD --md
 
+# Focus on medium and high risk changes in either view
+prslice main..HEAD --min-risk medium
+prslice main..HEAD --md --min-risk high
+
 # CI gate: fail the build if any high-risk hunk is detected
 prslice main..HEAD --md --max-high-risk 0
 
 # Structured JSON output for scripts or local agent self-review
 prslice main..HEAD --json
 ```
+
+`--min-risk low|medium|high` filters terminal and Markdown output by hunk.
+The first line reports how many hunks are shown out of the full diff. File and
+line counts in the filtered view refer only to those hunks. Even `low` omits
+unrated noise. Omit the option for the full review. The CI gate always uses
+the original report; JSON, HTML and web output cannot be combined with this flag.
 
 ---
 
